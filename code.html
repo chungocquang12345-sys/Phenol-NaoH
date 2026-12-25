@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Phòng Thí Nghiệm Ảo 3D - Phenol tác dụng với NaOH</title>
+  <style>
+    :root {
+      --blue: #1d6fd6;
+      --blue-soft: #e8f1fc;
+      --brick: #b84a39;
+      --brick-soft: #fbeae7;
+      --green: #1f8a5b;
+      --bg: #eef2f6;
+      --panel: rgba(255, 255, 255, 0.82);
+      --text: #162232;
+      --muted: #526277;
+      --border: rgba(22, 34, 50, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg); color: var(--text); touch-action: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+
+    /* Góc trên bên trái */
+    .brand-card {
+      position: fixed; top: 14px; left: 14px; z-index: 20;
+      width: min(360px, calc(100vw - 28px));
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px 14px; box-shadow: 0 10px 28px rgba(15, 30, 55, 0.08);
+    }
+    .brand-top { display: flex; gap: 10px; align-items: center; }
+    .badge-num {
+      width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto;
+      background: linear-gradient(135deg, var(--blue), #3b9ae1);
+      color: #fff; font-weight: 800; font-size: 16px;
+      display: grid; place-items: center;
+    }
+    .brand-title { font-size: 13.5px; font-weight: 800; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+    .brand-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 10px; padding: 7px 11px; font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-green { background: var(--green); color: #fff; border-color: transparent; flex: 1; justify-content: center; }
+    .btn-info { width: 34px; justify-content: center; padding: 7px; font-family: Georgia, serif; font-style: italic; }
+
+    /* Thanh điều hướng viên thuốc */
+    .nav-pills {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 15;
+      display: flex; gap: 6px; padding: 6px; border-radius: 999px;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); box-shadow: 0 8px 24px rgba(15, 30, 55, 0.08);
+      max-width: calc(100vw - 780px); overflow-x: auto;
+    }
+    .pill {
+      border: none; background: transparent; color: var(--muted);
+      padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      white-space: nowrap; cursor: pointer;
+    }
+    .pill.active { background: var(--blue); color: #fff; }
+
+    /* Bảng kiến thức động bên phải */
+    .knowledge-panel {
+      position: fixed; top: 14px; right: 14px; bottom: 14px; z-index: 18;
+      width: 350px; background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; overflow-y: auto; box-shadow: 0 12px 32px rgba(15, 30, 55, 0.1);
+    }
+    .k-tag { font-size: 10.5px; font-weight: 800; color: var(--blue); letter-spacing: 0.7px; }
+    .k-title { font-size: 17px; font-weight: 800; margin: 4px 0 10px; }
+    .k-note {
+      background: var(--blue-soft); border-left: 3.5px solid var(--blue);
+      padding: 10px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.45; margin-bottom: 12px;
+    }
+    .k-block { margin-bottom: 12px; }
+    .k-block h4 { font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.5px; }
+    .eq-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; font-size: 13px; font-weight: 700; line-height: 1.5;
+    }
+    .chem-phenol { color: var(--brick); font-weight: 700; }
+    .chem-salt { color: var(--blue); font-weight: 700; }
+    .k-conclusion {
+      background: var(--brick-soft); border: 1px solid rgba(184, 74, 57, 0.28);
+      color: #6b2218; padding: 11px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 700; line-height: 1.45;
+    }
+
+    /* Thanh điều khiển mô-đun dưới */
+    .dock {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 16;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 9px 12px;
+      max-width: calc(100vw - 400px);
+    }
+    .chip-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .chip-btn.primary { background: var(--blue); color: #fff; border-color: transparent; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 25, 40, 0.45);
+      display: none; place-items: center; z-index: 50; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: #fff; border-radius: 18px; max-width: 560px; width: 100%;
+      padding: 20px; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+    }
+    .modal h3 { margin-bottom: 10px; }
+    .modal ul { padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
+    .q-item { margin-bottom: 14px; font-size: 13.5px; }
+    .q-item label { display: block; margin: 4px 0; cursor: pointer; }
+
+    @media (max-width: 980px) {
+      .knowledge-panel {
+        top: auto; left: 10px; right: 10px; bottom: 72px; width: auto; max-height: 36vh;
+      }
+      .nav-pills { top: 112px; max-width: calc(100vw - 20px); }
+      .dock { max-width: calc(100vw - 20px); bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div class="brand-card">
+    <div class="brand-top">
+      <div class="badge-num">24</div>
+      <div>
+        <div class="brand-title">PHẢN ỨNG CỦA PHENOL VỚI NaOH</div>
+        <div class="brand-sub">HÓA HỌC 11 • PHÒNG THÍ NGHIỆM ẢO 3D</div>
+      </div>
+    </div>
+    <div class="brand-actions">
+      <button class="btn btn-green" id="openQuiz">TRẮC NGHIỆM CỦNG CỐ</button>
+      <button class="btn btn-info" id="openGuide" title="Hướng dẫn sử dụng">i</button>
+    </div>
+  </div>
+
+  <nav class="nav-pills" id="navPills">
+    <button class="pill active" data-mod="1">1. Cấu tạo &amp; bản chất</button>
+    <button class="pill" data-mod="2">2. Hóa chất &amp; dụng cụ</button>
+    <button class="pill" data-mod="3">3. Tiến hành phản ứng</button>
+    <button class="pill" data-mod="4">4. Quan sát &amp; giải thích</button>
+  </nav>
+
+  <aside class="knowledge-panel" id="knowledgePanel"></aside>
+
+  <div class="dock" id="dock"></div>
+
+  <!-- Modal Hướng dẫn -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal">
+      <h3>Hướng dẫn sử dụng phòng thí nghiệm 3D</h3>
+      <ul>
+        <li><strong>Xoay 360°:</strong> Kéo chuột trái hoặc vuốt 1 ngón trên màn hình cảm ứng.</li>
+        <li><strong>Phóng to / thu nhỏ:</strong> Cuộn con lăn chuột hoặc chụm 2 ngón.</li>
+        <li><strong>Chuyển mô-đun:</strong> Nhấn thanh viên thuốc phía trên để đổi góc quan sát.</li>
+        <li><strong>Chạy / tạm dừng / làm lại:</strong> Dùng các nút ở thanh điều khiển phía dưới.</li>
+        <li><strong>An toàn hóa chất:</strong> Đeo kính bảo hộ, găng tay; phenol gây bỏng da và độc khi tiếp xúc; NaOH ăn mòn mạnh; thu gom chất thải đúng quy định.</li>
+      </ul>
+      <br />
+      <button class="btn chip-btn primary" onclick="closeModals()">Đóng</button>
+    </div>
+  </div>
+
+  <!-- Modal Trắc nghiệm -->
+  <div class="modal-backdrop" id="quizModal">
+    <div class="modal">
+      <h3>Trắc nghiệm củng cố: Phenol + NaOH</h3>
+      <div class="q-item">
+        <strong>Câu 1.</strong> Sản phẩm chính của phản ứng C<sub>6</sub>H<sub>5</sub>OH + NaOH là:
+        <label><input type="radio" name="q1" value="a" /> C<sub>6</sub>H<sub>5</sub>ONa và H<sub>2</sub>O</label>
+        <label><input type="radio" name="q1" value="b" /> C<sub>6</sub>H<sub>5</sub>ONa và H<sub>2</sub></label>
+        <label><input type="radio" name="q1" value="c" /> C<sub>6</sub>H<sub>6</sub> và Na<sub>2</sub>CO<sub>3</sub></label>
+      </div>
+      <div class="q-item">
+        <strong>Câu 2.</strong> Hiện tượng quan sát được khi lắc đều phenol với dung dịch NaOH dư là:
+        <label><input type="radio" name="q2" value="a" /> Tạo kết tủa đỏ gạch</label>
+        <label><input type="radio" name="q2" value="b" /> Hỗn hợp vẩn đục chuyển thành dung dịch trong suốt</label>
+        <label><input type="radio" name="q2" value="c" /> Có khí CO<sub>2</sub> thoát ra mạnh</label>
+      </div>
+      <div id="quizResult" style="font-weight:700;margin-bottom:10px;"></div>
+      <button class="btn chip-btn primary" id="submitQuiz">Chấm điểm</button>
+      <button class="btn chip-btn" onclick="closeModals()">Đóng</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // Dữ liệu bảng kiến thức động 4 mô-đun
+    const MODULES = {
+      1: {
+        tag: "KIẾN THỨC TRỌNG TÂM",
+        title: "Cấu tạo và bản chất phản ứng của phenol",
+        note: "Quan sát mô hình 3D: nhóm –OH liên kết trực tiếp với vòng benzene làm tăng khả năng phân cực liên kết O–H, giúp phenol thể hiện tính axit yếu.",
+        eq: '<span class="chem-phenol">C<sub>6</sub>H<sub>5</sub>OH</span> + NaOH → <span class="chem-salt">C<sub>6</sub>H<sub>5</sub>ONa</span> + H<sub>2</sub>O',
+        obs: "Không có phản ứng oxi hóa – khử; không tạo kết tủa Cu<sub>2</sub>O hay bọt khí.",
+        explain: "Phenol nhường H<sup>+</sup> cho OH<sup>−</sup> tạo ion phenoxide (C<sub>6</sub>H<sub>5</sub>O<sup>−</sup>) tan tốt trong nước.",
+        conclusion: "PHẢN ỨNG CỦA PHENOL VỚI NaOH LÀ PHẢN ỨNG AXIT – BASE, CHỨNG TỎ PHENOL CÓ TÍNH AXIT YẾU."
+      },
+      2: {
+        tag: "MÔ-ĐUN 2 • CHUẨN BỊ",
+        title: "Hóa chất và dụng cụ thí nghiệm",
+        note: "Nhấn vào từng nút hóa chất ở thanh dưới để xem vai trò, nồng độ và cảnh báo an toàn.",
+        eq: "C<sub>6</sub>H<sub>5</sub>OH (rắn/dd loãng) • NaOH 10% • Ống nghiệm • Ống đong • Kính &amp; găng tay",
+        obs: "C<sub>6</sub>H<sub>5</sub>OH ít tan trong nước lạnh; NaOH 10% là dung dịch không màu, ăn mòn mạnh.",
+        explain: "Chuẩn bị đúng lượng nhỏ, thao tác trong khu vực thông gió và có khay hứng chất thải.",
+        conclusion: "TUÂN THỦ ĐỦ BẢO HỘ CÁ NHÂN TRƯỚC KHI TIẾN HÀNH PHẢN ỨNG."
+      },
+      3: {
+        tag: "MÔ-ĐUN 3 • THỰC HÀNH",
+        title: "Tiến hành phản ứng C<sub>6</sub>H<sub>5</sub>OH + NaOH",
+        note: "Theo dõi 3 giai đoạn: (1) Vẩn đục ban đầu → (2) Thêm NaOH 10% → (3) Lắc đều tạo dung dịch trong suốt.",
+        eq: '<span class="chem-phenol">C<sub>6</sub>H<sub>5</sub>OH</span> + NaOH → <span class="chem-salt">C<sub>6</sub>H<sub>5</sub>ONa</span> + H<sub>2</sub>O',
+        obs: "Hỗn hợp vẩn đục trắng nhạt tan dần, trở thành dung dịch đồng nhất, trong suốt.",
+        explain: "Muối sodium phenoxide phân li hoàn toàn trong nước, không còn lớp chất lỏng phân tầng.",
+        conclusion: "PHENOL ĐÃ PHẢN ỨNG HẾT VỚI NaOH TẠO MUỐI TAN."
+      },
+      4: {
+        tag: "MÔ-ĐUN 4 • KẾT QUẢ",
+        title: "Quan sát hiện tượng và giải thích",
+        note: "So sánh trước và sau phản ứng: trước là vẩn đục (C<sub>6</sub>H<sub>5</sub>OH), sau là dung dịch trong suốt (C<sub>6</sub>H<sub>5</sub>ONa).",
+        eq: 'Trước: <span class="chem-phenol">C<sub>6</sub>H<sub>5</sub>OH</span> (vẩn đục)  ⇒  Sau: <span class="chem-salt">C<sub>6</sub>H<sub>5</sub>ONa</span> (trong suốt)',
+        obs: "Không sủi bọt khí, không kết tủa xanh lam hay đỏ gạch.",
+        explain: "Tính axit của phenol yếu hơn H<sub>2</sub>CO<sub>3</sub> nhưng mạnh hơn nước nên phản ứng được với NaOH.",
+        conclusion: "PHENOL TÁC DỤNG VỚI DUNG DỊCH NaOH TẠO DUNG DỊCH MUỐI SODIUM PHENOXIDE TRONG SUỐT."
+      }
+    };
+
+    const CHEM_INFO = {
+      phenol: "<strong>Phenol (C<sub>6</sub>H<sub>5</sub>OH):</strong> Chất rắn kết tinh không màu (dễ ngả hồng khi để lâu), axit yếu. Cảnh báo: gây bỏng, độc.",
+      naoh: "<strong>Sodium hydroxide (NaOH 10%):</strong> Base mạnh, cung cấp OH<sup>−</sup>. Cảnh báo: ăn mòn mạnh, tránh bắn vào mắt.",
+      waste: "<strong>Xử lý chất thải:</strong> Thu gom vào bình chứa chất thải hữu cơ/kiềm có nhãn, không đổ trực tiếp xuống cống."
+    };
+
+    let currentMod = 1;
+    let isPlaying = true;
+    let simPhase = 0; // 0: vẩn đục, 1: đang thêm NaOH, 2: trong suốt
+
+    function renderKnowledge() {
+      const m = MODULES[currentMod];
+      document.getElementById("knowledgePanel").innerHTML = `
+        <div class="k-tag">${m.tag}</div>
+        <div class="k-title">${m.title}</div>
+        <div class="k-note">${m.note}</div>
+        <div class="k-block"><h4>Phương trình hóa học</h4><div class="eq-box">${m.eq}</div></div>
+        <div class="k-block"><h4>Hiện tượng quan sát</h4><div class="eq-box">${m.obs}</div></div>
+        <div class="k-block"><h4>Giải thích bản chất</h4><div class="eq-box">${m.explain}</div></div>
+        <div class="k-conclusion">${m.conclusion}</div>
+      `;
+    }
+
+    function renderDock() {
+      const dock = document.getElementById("dock");
+      if (currentMod === 2) {
+        dock.innerHTML = `
+          <button class="chip-btn" onclick="showChem('phenol')">C<sub>6</sub>H<sub>5</sub>OH</button>
+          <button class="chip-btn" onclick="showChem('naoh')">NaOH 10%</button>
+          <button class="chip-btn" onclick="showChem('waste')">Xử lý chất thải</button>
+          <span id="chemDetail" style="font-size:12px;max-width:420px;">Nhấn vào hóa chất để xem thông tin.</span>
+        `;
+      } else {
+        dock.innerHTML = `
+          <button class="chip-btn primary" id="togglePlay">${isPlaying ? "Tạm dừng" : "Chạy lại"}</button>
+          <button class="chip-btn" onclick="setPhase(0)">GĐ 1: Vẩn đục</button>
+          <button class="chip-btn" onclick="setPhase(1)">GĐ 2: Thêm NaOH</button>
+          <button class="chip-btn" onclick="setPhase(2)">GĐ 3: Trong suốt</button>
+        `;
+        document.getElementById("togglePlay").onclick = () => {
+          isPlaying = !isPlaying;
+          renderDock();
+        };
+      }
+    }
+
+    function showChem(key) {
+      const el = document.getElementById("chemDetail");
+      if (el) el.innerHTML = CHEM_INFO[key];
+    }
+    function setPhase(p) { simPhase = p; }
+
+    // Khởi tạo Three.js 360°
+    const wrap = document.getElementById("canvas-wrap");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xeef2f6);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    wrap.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight.position.set(5, 9, 6);
+    scene.add(dirLight);
+
+    // Bàn thí nghiệm
+    const table = new THREE.Mesh(
+      new THREE.BoxGeometry(14, 0.4, 8),
+      new THREE.MeshStandardMaterial({ color: 0x2b3644, roughness: 0.6 })
+    );
+    table.position.y = -0.2;
+    scene.add(table);
+
+    // Khay hóa chất & khu vực thu gom chất thải
+    const tray = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.18, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0xdbe3ec })
+    );
+    tray.position.set(-3.2, 0.09, -0.8);
+    scene.add(tray);
+
+    const wasteBin = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 0.55, 1.3, 24),
+      new THREE.MeshStandardMaterial({ color: 0xb84a39, roughness: 0.5 })
+    );
+    wasteBin.position.set(3.8, 0.65, -1.6);
+    scene.add(wasteBin);
+
+    // Ống nghiệm chính & dung dịch phản ứng
+    const tubeGroup = new THREE.Group();
+    tubeGroup.position.set(0, 1.8, 0.5);
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.08, metalness: 0.1
+    });
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 2.8, 28, 1, true), glassMat);
+    tubeGroup.add(tube);
+
+    const liquidMat = new THREE.MeshStandardMaterial({
+      color: 0xf4f6f8, transparent: true, opacity: 0.88, roughness: 0.25
+    });
+    const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.5, 24), liquidMat);
+    liquid.position.y = -0.55;
+    tubeGroup.add(liquid);
+    scene.add(tubeGroup);
+
+    // Mô hình phân tử (dùng ở Mô-đun 1)
+    const molGroup = new THREE.Group();
+    molGroup.position.set(0, 2.3, 0);
+    molGroup.visible = false;
+    const cMat = new THREE.MeshStandardMaterial({ color: 0x22252a });
+    const oMat = new THREE.MeshStandardMaterial({ color: 0xd93829 });
+    const hMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const c = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), cMat);
+      c.position.set(Math.cos(a) * 0.9, Math.sin(a) * 0.9, 0);
+      molGroup.add(c);
+    }
+    const oAtom = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), oMat);
+    oAtom.position.set(1.55, 0, 0);
+    const hAtom = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), hMat);
+    hAtom.position.set(2.05, 0.25, 0);
+    molGroup.add(oAtom, hAtom);
+    scene.add(molGroup);
+
+    // Điều khiển xoay 360° & zoom cảm ứng/chuột
+    let spherical = { radius: 8.5, theta: 0.4, phi: 1.15 };
+    let targetPos = new THREE.Vector3(-1.2, 1.8, 0.5);
+    let isDragging = false, prevX = 0, prevY = 0;
+
+    function updateCamera() {
+      const x = targetPos.x + spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+      const y = targetPos.y + spherical.radius * Math.cos(spherical.phi);
+      const z = targetPos.z + spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+      camera.position.lerp(new THREE.Vector3(x, y, z), 0.12);
+      camera.lookAt(targetPos);
+    }
+
+    renderer.domElement.addEventListener("pointerdown", e => { isDragging = true; prevX = e.clientX; prevY = e.clientY; });
+    window.addEventListener("pointerup", () => isDragging = false);
+    window.addEventListener("pointermove", e => {
+      if (!isDragging) return;
+      spherical.theta -= (e.clientX - prevX) * 0.008;
+      spherical.phi = Math.max(0.25, Math.min(1.48, spherical.phi - (e.clientY - prevY) * 0.008));
+      prevX = e.clientX; prevY = e.clientY;
+    });
+    renderer.domElement.addEventListener("wheel", e => {
+      e.preventDefault();
+      spherical.radius = Math.max(4, Math.min(15, spherical.radius + e.deltaY * 0.006));
+    }, { passive: false });
+
+    // Chuyển mô-đun
+    document.querySelectorAll(".pill").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMod = Number(btn.dataset.mod);
+        molGroup.visible = currentMod === 1;
+        tubeGroup.visible = currentMod !== 1;
+        targetPos.set(currentMod === 1 ? 0 : -1.2, currentMod === 1 ? 2.3 : 1.7, 0);
+        spherical.radius = currentMod === 4 ? 6.2 : 8.5;
+        renderKnowledge();
+        renderDock();
+      };
+    });
+
+    // Modal & Quiz
+    function closeModals() {
+      document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("open"));
+    }
+    document.getElementById("openGuide").onclick = () => document.getElementById("guideModal").classList.add("open");
+    document.getElementById("openQuiz").onclick = () => document.getElementById("quizModal").classList.add("open");
+    document.getElementById("submitQuiz").onclick = () => {
+      const q1 = document.querySelector('input[name="q1"]:checked')?.value;
+      const q2 = document.querySelector('input[name="q2"]:checked')?.value;
+      const score = (q1 === "a" ? 1 : 0) + (q2 === "b" ? 1 : 0);
+      document.getElementById("quizResult").textContent = `Kết quả: ${score}/2 câu đúng.`;
+    };
+
+    let t = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      if (isPlaying) {
+        t += 0.025;
+        if (currentMod === 3) {
+          const cycle = (t % 12) / 12;
+          simPhase = cycle < 0.33 ? 0 : cycle < 0.66 ? 1 : 2;
+        }
+      }
+      if (simPhase === 0) {
+        liquidMat.color.lerp(new THREE.Color(0xf3f5f7), 0.06);
+        liquidMat.opacity = THREE.MathUtils.lerp(liquidMat.opacity, 0.92, 0.06);
+        tubeGroup.rotation.z = Math.sin(t * 2) * 0.03;
+      } else if (simPhase === 1) {
+        liquidMat.color.lerp(new THREE.Color(0xe6eff8), 0.06);
+        tubeGroup.rotation.z = Math.sin(t * 7) * 0.14;
+      } else {
+        liquidMat.color.lerp(new THREE.Color(0xdbeeff), 0.06);
+        liquidMat.opacity = THREE.MathUtils.lerp(liquidMat.opacity, 0.28, 0.06);
+        tubeGroup.rotation.z = THREE.MathUtils.lerp(tubeGroup.rotation.z, 0, 0.08);
+      }
+      molGroup.rotation.y += 0.012;
+      updateCamera();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    renderKnowledge();
+    renderDock();
+    animate();
+  </script>
+</body>
+</html>
